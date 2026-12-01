@@ -164,9 +164,14 @@ public sealed class PrItemViewModel(TrackedPr tracked, bool isStarred)
         : tracked.Pr.HasOpenThreads ? "Unresolved review threads awaiting your reply"
         : "Approved, but unresolved review threads block the merge";
 
+    /// <summary>
+    /// A standing approval or change request outweighs a later comment: CodeRabbit often comments after approving,
+    /// and GitHub's latest review is then that comment while the approval still counts (renewedvision/friday#17915).
+    /// </summary>
     private static ReviewVerdict RabbitVerdictOf(PullRequest pr)
     {
-        var review = pr.LatestReviews.Where(r => IsCodeRabbit(r.Author)).MaxBy(r => r.SubmittedAt);
+        var review = pr.Verdicts().Where(r => IsCodeRabbit(r.Author)).MaxBy(r => r.SubmittedAt)
+            ?? pr.LatestReviews.Where(r => IsCodeRabbit(r.Author)).MaxBy(r => r.SubmittedAt);
         return review?.State switch
         {
             ReviewState.Approved => ReviewVerdict.Approved,

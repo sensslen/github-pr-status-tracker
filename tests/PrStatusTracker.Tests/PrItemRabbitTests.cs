@@ -40,6 +40,24 @@ public class PrItemRabbitTests
     }
 
     [Fact]
+    public void A_later_rabbit_comment_keeps_its_standing_approval()
+    {
+        var pr = Pr(author: Me, reviews: [By(Rabbit, ReviewState.Commented, minutes: 60)]) with
+        {
+            StandingReviews = [By(Rabbit, ReviewState.Approved)],
+        };
+        var item = new PrItemViewModel(new TrackedPr(pr, PrStatus.ReadyToMerge), isStarred: false);
+        Assert.Equal(ReviewVerdict.Approved, item.Rabbit);
+    }
+
+    [Fact]
+    public void A_rabbit_that_only_commented_reads_as_commented()
+    {
+        var item = Item([By(Rabbit, ReviewState.Commented)]);
+        Assert.Equal(ReviewVerdict.Commented, item.Rabbit);
+    }
+
+    [Fact]
     public void A_requested_rabbit_that_has_not_reviewed_is_pending_and_not_a_human_awaiting()
     {
         var item = Item(requested: [Rabbit, "bob"]);

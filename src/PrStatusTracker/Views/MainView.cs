@@ -14,24 +14,25 @@ public sealed class MainView(MainViewModel vm) : ViewBase<MainViewModel>(vm)
     /// <summary>
     /// Errors float over the bottom of the window, collapsed to one line, so a long one (gh can return a whole
     /// HTML page) never pushes the PR list out of view. Dismissing it leaves the header marker in place.
+    /// It takes the flyout surface from the theme, so it follows light and dark like the rest of the app.
     /// </summary>
-    private static Border ErrorToast(MainViewModel vm) =>
-        new Border()
+    private static Border ErrorToast(MainViewModel vm)
+    {
+        var toast = new Border()
             .VerticalAlignment(VerticalAlignment.Bottom)
             .HorizontalAlignment(HorizontalAlignment.Stretch)
             .MaxWidth(640)
             .Margin(12)
             .Padding(12, 8)
             .CornerRadius(8)
-            .Background(ViewHelpers.ToastBrush)
             .BorderThickness(3, 0, 0, 0)
             .BorderBrush(ViewHelpers.FailBrush)
-            .BoxShadow(BoxShadows.Parse("0 4 16 0 #50000000"))
+            .BoxShadow(BoxShadows.Parse("0 4 16 0 #40000000"))
             .IsVisible(vm, x => x.ShowBannerToast)
             .Child(new DockPanel().Children(
                 new DockPanel().DockPanel_Dock(Dock.Top).Children(
                     new Button().DockPanel_Dock(Dock.Right).Content("✕").FontSize(12).Padding(8, 2).Margin(6, 0, 0, 0)
-                        .Background(Brushes.Transparent).Foreground(Brushes.White).Cursor(ViewHelpers.HandCursor)
+                        .Background(Brushes.Transparent).Cursor(ViewHelpers.HandCursor)
                         .VerticalAlignment(VerticalAlignment.Center)
                         .ToolTip_Tip("Dismiss")
                         .OnClick(_ => vm.DismissBanner()),
@@ -41,13 +42,16 @@ public sealed class MainView(MainViewModel vm) : ViewBase<MainViewModel>(vm)
                         .OnClick(_ => vm.ToggleBannerDetails()),
                     new StackPanel().Orientation(Orientation.Horizontal).Spacing(8).VerticalAlignment(VerticalAlignment.Center).Children(
                         new TextBlock().Text(vm, x => x.BannerTitle).FontSize(12).FontWeight(FontWeight.SemiBold)
-                            .Foreground(Brushes.White).VerticalAlignment(VerticalAlignment.Center),
-                        new TextBlock().Text(vm, x => x.BannerSummary).FontSize(12).Foreground(Brushes.White).Opacity(0.85)
+                            .VerticalAlignment(VerticalAlignment.Center),
+                        new TextBlock().Text(vm, x => x.BannerSummary).FontSize(12).Opacity(0.85)
                             .TextTrimming(TextTrimming.CharacterEllipsis).VerticalAlignment(VerticalAlignment.Center))),
                 new ScrollViewer().MaxHeight(220).Margin(0, 8, 0, 0)
                     .IsVisible(vm, x => x.IsBannerExpanded)
                     .Content(new SelectableTextBlock().Text(vm, x => x.Banner).FontFamily(ViewHelpers.MonoFont).FontSize(11)
-                        .Foreground(Brushes.White).TextWrapping(TextWrapping.Wrap))));
+                        .TextWrapping(TextWrapping.Wrap))));
+        toast.Bind(Border.BackgroundProperty, toast.GetResourceObservable("FlyoutPresenterBackground"));
+        return toast;
+    }
 
     private static DockPanel Content(MainViewModel vm) =>
         new DockPanel()
@@ -113,7 +117,6 @@ internal static class ViewHelpers
     public static readonly IBrush CardBrush = new ImmutableSolidColorBrush(Color.Parse("#14808080"));
     public static readonly IBrush GoodCardBrush = new ImmutableSolidColorBrush(Color.Parse("#242DA44E"));
     public static readonly IBrush AttentionCardBrush = new ImmutableSolidColorBrush(Color.Parse("#26DB6D28"));
-    public static readonly IBrush ToastBrush = new ImmutableSolidColorBrush(Color.Parse("#F02B2F36"));
     public static readonly IBrush ChipBrush = new ImmutableSolidColorBrush(Color.Parse("#1F808080"));
     public static readonly IBrush WarnChipBrush = new ImmutableSolidColorBrush(Color.Parse("#26DB6D28"));
     public static readonly FontFamily MonoFont = new("Cascadia Mono, Consolas, Menlo, monospace");

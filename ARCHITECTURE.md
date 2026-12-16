@@ -257,7 +257,8 @@ strip above the rows.
 | `mergeable == CONFLICTING` | `MergeConflict` | **Conflicted** |
 | Checks rollup is `FAILURE` or `ERROR` | `ChecksFailing` | **CI failing** |
 | `reviewDecision == CHANGES_REQUESTED` | `ChangesRequested` | **Changes requested** |
-| `reviewDecision == APPROVED`, checks green | `ReadyToMerge` | **Ready to merge** |
+| `reviewDecision == APPROVED`, checks green, `mergeable == MERGEABLE` | `ReadyToMerge` | **Ready to merge** |
+| `reviewDecision == APPROVED`, checks green, `mergeable == UNKNOWN` | `ApprovedMergeUnknown` | — |
 | `reviewDecision == APPROVED`, checks pending | `ApprovedChecksPending` | — |
 | Reviewers requested, or anyone has reviewed, but no decision yet | `AwaitingReview` | — |
 | Nobody requested and nobody has reviewed | `NoReviewers` | **No reviewers** |
@@ -287,6 +288,11 @@ until it has been rebased, so `ReadyToMergeConflict` is called out as the confli
 does not count towards the ready tally in the summary line or the tray. (It keeps its own status
 rather than collapsing into `MergeConflict` because the pill still has to say *Approved, merge
 conflict* — a rebase is all that is left, not another round of review.)
+
+GitHub reports `mergeable: UNKNOWN` while it recomputes mergeability in the background, which it
+does after either branch moves. The PR may already conflict, so an approved, green PR in that state is
+`ApprovedMergeUnknown` (*Approved, checking merge*), not ready. The evaluator stays stateless: the
+next poll that gets an answer from GitHub moves it to `ReadyToMerge` or `ReadyToMergeConflict`.
 
 `NewCommitsSinceYourReview` compares your latest review's `submittedAt` against the head
 commit's `committedDate` (GitHub no longer populates `pushedDate`). That comparison is what moves a PR back into **Needs you** when new

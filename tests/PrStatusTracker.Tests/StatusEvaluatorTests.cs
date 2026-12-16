@@ -73,6 +73,20 @@ public class StatusEvaluatorTests
         Assert.Equal(expected, StatusEvaluator.Evaluate(
             Pr(author: Me, mergeable: Mergeable.Conflicting, decision: decision, checks: checks), Me));
 
+    [Theory]
+    [InlineData(Mergeable.Mergeable, PrStatus.ReadyToMerge)]
+    [InlineData(Mergeable.Unknown, PrStatus.ApprovedMergeUnknown)]
+    public void Author_approved_and_green_is_ready_only_once_GitHub_says_it_merges(Mergeable mergeable, PrStatus expected) =>
+        Assert.Equal(expected, StatusEvaluator.Evaluate(
+            Pr(author: Me, mergeable: mergeable, decision: ReviewDecision.Approved), Me));
+
+    [Theory]
+    [InlineData(CheckState.Pending, PrStatus.ApprovedChecksPending)]
+    [InlineData(CheckState.Failure, PrStatus.ChecksFailing)]
+    public void Author_unknown_mergeability_does_not_hide_other_states(CheckState checks, PrStatus expected) =>
+        Assert.Equal(expected, StatusEvaluator.Evaluate(
+            Pr(author: Me, mergeable: Mergeable.Unknown, decision: ReviewDecision.Approved, checks: checks), Me));
+
     [Fact]
     public void Author_checks_failing_beats_review_state() =>
         Assert.Equal(PrStatus.ChecksFailing,
@@ -145,6 +159,7 @@ public class StatusEvaluatorTests
     [InlineData(PrStatus.ChangesRequested, PrBucket.YourPrs)]
     [InlineData(PrStatus.ReadyToMerge, PrBucket.YourPrs)]
     [InlineData(PrStatus.ReadyToMergeConflict, PrBucket.YourPrs)]
+    [InlineData(PrStatus.ApprovedMergeUnknown, PrBucket.YourPrs)]
     [InlineData(PrStatus.ApprovedChecksPending, PrBucket.YourPrs)]
     [InlineData(PrStatus.AwaitingReview, PrBucket.YourPrs)]
     [InlineData(PrStatus.NoReviewers, PrBucket.YourPrs)]
@@ -164,6 +179,7 @@ public class StatusEvaluatorTests
             Pr(author: Me, decision: ReviewDecision.Approved), Pr(author: Me, decision: ReviewDecision.ChangesRequested),
             Pr(author: Me, checks: CheckState.Failure), Pr(author: Me, mergeable: Mergeable.Conflicting),
             Pr(author: Me, checks: CheckState.Pending, decision: ReviewDecision.Approved),
+            Pr(author: Me, mergeable: Mergeable.Unknown, decision: ReviewDecision.Approved),
             Pr(author: Me, requested: [Other]),
             Pr(author: Other), Pr(author: Other, draft: true),
             Pr(author: Other, requested: [Me]),
@@ -192,6 +208,7 @@ public class StatusEvaluatorTests
     [InlineData(PrStatus.Draft, PrCallout.None)]
     [InlineData(PrStatus.AwaitingReview, PrCallout.None)]
     [InlineData(PrStatus.ApprovedChecksPending, PrCallout.None)]
+    [InlineData(PrStatus.ApprovedMergeUnknown, PrCallout.None)]
     public void Callout_mapping(PrStatus status, PrCallout expected) => Assert.Equal(expected, status.Callout());
 
     /// <summary>

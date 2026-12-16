@@ -119,6 +119,10 @@ public sealed class NotificationService : IDisposable
             // A PR showing up is only news if something is already being asked of it: your own new PR is
             // usually you opening it, and a draft you're requested on will announce itself when it's marked ready.
             PrChangeKind.Appeared when !status.IsAskingSomething() => null,
+            // GitHub rechecks mergeability every time main moves, so a ready PR passes through this state and
+            // back many times a day. Only a conflict found at the end of the check is news.
+            PrChangeKind.StatusChanged when status == PrStatus.ApprovedMergeUnknown
+                || (change.PreviousStatus == PrStatus.ApprovedMergeUnknown && status == PrStatus.ReadyToMerge) => null,
             _ => wanted ? status.Label() : null,
         };
         if (what is null)

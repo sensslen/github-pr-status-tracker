@@ -85,7 +85,14 @@ public static class StatusEvaluator
 
         if (decision == ReviewDecision.Approved)
         {
-            return ready ? PrStatus.ReadyToMerge : PrStatus.ApprovedChecksPending;
+            if (!ready)
+            {
+                return PrStatus.ApprovedChecksPending;
+            }
+
+            // GitHub reports UNKNOWN while it recomputes mergeability in the background after either branch moves,
+            // so the PR may already conflict. It only counts as ready once GitHub has said it merges cleanly.
+            return pr.Mergeable == Mergeable.Mergeable ? PrStatus.ReadyToMerge : PrStatus.ApprovedMergeUnknown;
         }
 
         var othersInvolved = pr.RequestedReviewers.Count > 0

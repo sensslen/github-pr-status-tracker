@@ -50,6 +50,19 @@ public class NotificationServiceTests
     public void Your_own_review_does_not_toast(PrStatus status) =>
         Assert.Null(NotificationService.ToRecord(new PrChange(PrChangeKind.StatusChanged, Tracked(status), PrStatus.AwaitingYourReview), new AppSettings()));
 
+    [Theory]
+    [InlineData(PrStatus.ReadyToMerge, PrStatus.ApprovedMergeUnknown)]
+    [InlineData(PrStatus.ApprovedMergeUnknown, PrStatus.ReadyToMerge)]
+    public void A_mergeability_recheck_that_finds_no_conflict_does_not_toast(PrStatus before, PrStatus after) =>
+        Assert.Null(NotificationService.ToRecord(
+            new PrChange(PrChangeKind.StatusChanged, Tracked(after, author: Me), before), new AppSettings()));
+
+    [Fact]
+    public void A_mergeability_recheck_that_finds_a_conflict_toasts() =>
+        Assert.Equal("Approved, merge conflict — PR 1", NotificationService.ToRecord(
+            new PrChange(PrChangeKind.StatusChanged, Tracked(PrStatus.ReadyToMergeConflict, author: Me), PrStatus.ApprovedMergeUnknown),
+            new AppSettings())?.Title);
+
     [Fact]
     public void Closed_pr_respects_preference()
     {

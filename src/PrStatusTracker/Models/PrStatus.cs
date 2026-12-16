@@ -39,6 +39,7 @@ public enum PrStatus
     ChangesRequested,
     ReadyToMerge,
     ReadyToMergeConflict,        // approved and green, but the branch no longer merges cleanly
+    ApprovedMergeUnknown,        // approved and green, but GitHub has not finished checking for conflicts
     ApprovedChecksPending,
     AwaitingReview,
     NoReviewers,
@@ -61,8 +62,8 @@ public static class PrStatusExtensions
     public static PrBucket Bucket(this PrStatus status) => status switch
     {
         PrStatus.Draft or PrStatus.MergeConflict or PrStatus.ChecksFailing or PrStatus.ChangesRequested
-            or PrStatus.ReadyToMerge or PrStatus.ReadyToMergeConflict or PrStatus.ApprovedChecksPending
-            or PrStatus.AwaitingReview or PrStatus.NoReviewers => PrBucket.YourPrs,
+            or PrStatus.ReadyToMerge or PrStatus.ReadyToMergeConflict or PrStatus.ApprovedMergeUnknown
+            or PrStatus.ApprovedChecksPending or PrStatus.AwaitingReview or PrStatus.NoReviewers => PrBucket.YourPrs,
         PrStatus.ReviewerDraft or PrStatus.YouRequestedChanges or PrStatus.YouApproved
             or PrStatus.YouCommented => PrBucket.WaitingOnOthers,
         _ => PrBucket.NeedsYou,
@@ -137,6 +138,7 @@ public static class PrStatusExtensions
         PrStatus.ChangesRequested => "Changes requested",
         PrStatus.ReadyToMerge => "Ready to merge",
         PrStatus.ReadyToMergeConflict => "Approved, merge conflict",
+        PrStatus.ApprovedMergeUnknown => "Approved, checking merge",
         PrStatus.ApprovedChecksPending => "Approved, checks pending",
         PrStatus.AwaitingReview => "Awaiting review",
         PrStatus.NoReviewers => "No reviewers",
